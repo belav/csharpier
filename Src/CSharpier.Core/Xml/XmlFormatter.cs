@@ -25,7 +25,7 @@ public static class XmlFormatter
     {
         try
         {
-            var validationTask = ValidateXmlAsync(xml);
+            await ValidateXmlAsync(xml);
 
             var lineEnding = PrinterOptions.GetLineEnding(xml, printerOptions);
             var (rootNode, normalizedXml) = RawNodeReader.ParseXml(
@@ -40,8 +40,6 @@ public static class XmlFormatter
             };
             var doc = Node.Print(rootNode, printingContext);
             var formattedXml = DocPrinter.DocPrinter.Print(doc, printerOptions, lineEnding);
-
-            await validationTask;
 
             return new CodeFormatterResult
             {
@@ -61,6 +59,13 @@ public static class XmlFormatter
                 Code = xml,
                 ErrorDiagnostics = [CreateDiagnosticFromXmlException(xml, ex)],
                 WarningMessage = "Appeared to be invalid xml so was not formatted.",
+            };
+        }
+        catch (InsufficientExecutionStackException)
+        {
+            return new CodeFormatterResult
+            {
+                FailureMessage = "We can't handle this deep of recursion yet.",
             };
         }
     }
