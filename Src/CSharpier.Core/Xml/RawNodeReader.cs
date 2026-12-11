@@ -177,7 +177,7 @@ class RawNodeReader
     {
         if (this.position + 1 >= this.normalizedXml.Length)
         {
-            return;
+            throw new XmlException("Unexpected end of file after '<'");
         }
 
         if (this.normalizedXml[this.position + 1] == '!')
@@ -202,6 +202,10 @@ class RawNodeReader
             )
             {
                 this.ParseDocType();
+            }
+            else
+            {
+                throw new XmlException("Unexpected markup starting with '<!'");
             }
         }
         else if (this.normalizedXml[this.position + 1] == '?')

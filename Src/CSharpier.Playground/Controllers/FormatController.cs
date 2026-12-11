@@ -88,7 +88,7 @@ public class FormatController : ControllerBase
 
     private FormatError ConvertError(Diagnostic diagnostic)
     {
-        var lineSpan = diagnostic.Location.SourceTree!.GetLineSpan(diagnostic.Location.SourceSpan);
+        var lineSpan = diagnostic.Location.GetLineSpan();
         return new FormatError { LineSpan = lineSpan, Description = diagnostic.ToString() };
     }
 }

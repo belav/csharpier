@@ -245,6 +245,21 @@ public class RawNodeReaderTests
         children[1].Value.Should().Be("   ");
     }
 
+    [Test]
+    [Arguments("<")]
+    [Arguments("<Root></Root><")]
+    [Arguments("<!")]
+    [Arguments("<Root><!A></Root>")]
+    [Arguments("<Root /><!--")]
+    [Arguments("<![CDATA[")]
+    [Arguments("<!DOCTYPE")]
+    public async Task Should_Throw_For_Incomplete_Markup(string xml)
+    {
+        var read = () => Task.Run(() => ReadAllNodes(xml)).WaitAsync(TimeSpan.FromSeconds(10));
+
+        await read.Should().ThrowAsync<System.Xml.XmlException>();
+    }
+
     private static List<RawNode> ReadAllNodes(
         string xml,
         XmlWhitespaceSensitivity xmlWhitespaceSensitivity = XmlWhitespaceSensitivity.Strict
