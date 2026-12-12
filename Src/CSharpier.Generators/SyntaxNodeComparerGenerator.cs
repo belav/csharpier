@@ -171,6 +171,15 @@ namespace CSharpier.Core.CSharp
                 continue;
             }
 
+            // Body is the same node as Block or ExpressionBody, comparing it again makes nested lambdas exponential
+            if (
+                propertyName == "Body"
+                && type.InheritsFrom(nameof(AnonymousFunctionExpressionSyntax))
+            )
+            {
+                continue;
+            }
+
             var camelCaseName = CamelCaseName(propertyName);
             if (propertySymbol.Type is not INamedTypeSymbol propertyType)
             {

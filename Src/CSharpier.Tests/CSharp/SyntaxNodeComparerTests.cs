@@ -1024,6 +1024,25 @@ var someValue = $"""
         result.Should().BeEmpty();
     }
 
+    [Test]
+    [Arguments("Call(() => { ", "", "}); ")]
+    [Arguments("Call(delegate { ", "", "}); ")]
+    [Arguments("Call(value => ", "1", ")")]
+    public async Task Deeply_Nested_Lambdas_Compare_Quickly(string start, string middle, string end)
+    {
+        var code =
+            "class ClassName { void Method() { "
+            + string.Concat(Enumerable.Repeat(start, 40))
+            + middle
+            + string.Concat(Enumerable.Repeat(end, 40))
+            + "; } }";
+
+        var result = await Task.Run(() => CompareSource(code, code.Replace(" ", "\n")))
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        result.Should().BeEmpty();
+    }
+
     private static void ResultShouldBe(string actual, string expected)
     {
         actual.ReplaceLineEndings().Should().Be(expected.ReplaceLineEndings());
