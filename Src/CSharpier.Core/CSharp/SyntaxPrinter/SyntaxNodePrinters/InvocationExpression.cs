@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using CSharpier.Core.DocTypes;
 using CSharpier.Core.Utilities;
 using Microsoft.CodeAnalysis;
@@ -182,6 +183,8 @@ internal static class InvocationExpression
           
           And we want to work with them from Left to Right
         */
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (expression is InvocationExpressionSyntax invocationExpressionSyntax)
         {
             FlattenAndPrintNodes(invocationExpressionSyntax.Expression, printedNodes, context);

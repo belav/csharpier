@@ -33,6 +33,7 @@ public class SyntaxNodeJsonWriterGenerator : IIncrementalGenerator
         sourceBuilder.AppendLine("using System.Collections.Generic;");
         sourceBuilder.AppendLine("using System.IO;");
         sourceBuilder.AppendLine("using System.Linq;");
+        sourceBuilder.AppendLine("using System.Runtime.CompilerServices;");
         sourceBuilder.AppendLine("using System.Text;");
         sourceBuilder.AppendLine("using Microsoft.CodeAnalysis;");
         sourceBuilder.AppendLine("using Microsoft.CodeAnalysis.CSharp;");
@@ -47,6 +48,7 @@ public class SyntaxNodeJsonWriterGenerator : IIncrementalGenerator
             $"        public static void WriteSyntaxNode(StringBuilder builder, SyntaxNode syntaxNode)"
         );
         sourceBuilder.AppendLine("        {");
+        sourceBuilder.AppendLine("            RuntimeHelpers.EnsureSufficientExecutionStack();");
         foreach (var syntaxNodeType in types)
         {
             sourceBuilder.AppendLine(

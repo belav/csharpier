@@ -155,6 +155,6 @@ internal sealed class CSharpierServiceImplementationTests
 
     private static readonly string DeeplyConcatenatedString =
         "public class ClassName\n{\n    private string field = "
-        + string.Join(" + ", Enumerable.Repeat("\"1\"", 200))
+        + string.Join(" + ", Enumerable.Repeat("\"1\"", 100_000))
         + ";\n}\n";
 }

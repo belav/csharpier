@@ -193,7 +193,7 @@ public static class CSharpFormatter
                 MovedTrailingTrivia = movedTrailingTrivia,
             };
         }
-        catch (InTooDeepException)
+        catch (InsufficientExecutionStackException)
         {
             return new CodeFormatterResult
             {

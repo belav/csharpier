@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using CSharpier.Core.DocTypes;
 using CSharpier.Core.Utilities;
 using Microsoft.CodeAnalysis;
@@ -72,84 +73,73 @@ internal static class BinaryExpression
             return [Doc.Group(Node.Print(node, context))];
         }
 
-        if (context.State.PrintingDepth > 200)
-        {
-            throw new InTooDeepException();
-        }
+        RuntimeHelpers.EnsureSufficientExecutionStack();
 
-        context.State.PrintingDepth++;
-        try
-        {
-            var docs = new List<Doc>();
+        var docs = new List<Doc>();
 
-            // This group ensures that something like == 0 does not end up on its own line
-            var shouldGroup =
-                (
-                    binaryExpressionSyntax.Kind() != SyntaxKind.CoalesceExpression
-                    || ShouldGroupNullCoalescingSyntax(binaryExpressionSyntax)
-                )
-                && binaryExpressionSyntax.Kind() != binaryExpressionSyntax.Parent!.Kind()
-                && GetPrecedence(binaryExpressionSyntax)
-                    != GetPrecedence(binaryExpressionSyntax.Parent!)
-                && binaryExpressionSyntax.Left.GetType() != binaryExpressionSyntax.GetType()
-                && binaryExpressionSyntax.Right.GetType() != binaryExpressionSyntax.GetType()
-                && binaryExpressionSyntax.Left is not IsPatternExpressionSyntax;
-
-            // nested ?? have the next level on the right side, everything else has it on the left
-            var binaryOnTheRight = binaryExpressionSyntax.Kind() == SyntaxKind.CoalesceExpression;
-            if (binaryOnTheRight)
-            {
-                docs.Add(
-                    Node.Print(binaryExpressionSyntax.Left, context),
-                    Doc.Line,
-                    Token.Print(binaryExpressionSyntax.OperatorToken, context),
-                    " "
-                );
-            }
-
-            var possibleBinary = binaryOnTheRight
-                ? binaryExpressionSyntax.Right
-                : binaryExpressionSyntax.Left;
-
-            // Put all operators with the same precedence level in the same
-            // group. The reason we only need to do this with the `left`
-            // expression is because given an expression like `1 + 2 - 3`, it
-            // is always parsed like `((1 + 2) - 3)`, meaning the `left` side
-            // is where the rest of the expression will exist. Binary
-            // expressions on the right side mean they have a difference
-            // precedence level and should be treated as a separate group, so
-            // print them normally.
-            if (
-                possibleBinary is BinaryExpressionSyntax childBinary
-                && ShouldFlatten(binaryExpressionSyntax.OperatorToken, childBinary.OperatorToken)
+        // This group ensures that something like == 0 does not end up on its own line
+        var shouldGroup =
+            (
+                binaryExpressionSyntax.Kind() != SyntaxKind.CoalesceExpression
+                || ShouldGroupNullCoalescingSyntax(binaryExpressionSyntax)
             )
-            {
-                docs.AddRange(PrintParts(childBinary, context));
-            }
-            else
-            {
-                docs.Add(Node.Print(possibleBinary, context));
-            }
+            && binaryExpressionSyntax.Kind() != binaryExpressionSyntax.Parent!.Kind()
+            && GetPrecedence(binaryExpressionSyntax)
+                != GetPrecedence(binaryExpressionSyntax.Parent!)
+            && binaryExpressionSyntax.Left.GetType() != binaryExpressionSyntax.GetType()
+            && binaryExpressionSyntax.Right.GetType() != binaryExpressionSyntax.GetType()
+            && binaryExpressionSyntax.Left is not IsPatternExpressionSyntax;
 
-            if (binaryOnTheRight)
-            {
-                return shouldGroup ? [docs[0], Doc.Group(docs.Skip(1).ToList())] : docs;
-            }
-
-            var right = Doc.Concat(
+        // nested ?? have the next level on the right side, everything else has it on the left
+        var binaryOnTheRight = binaryExpressionSyntax.Kind() == SyntaxKind.CoalesceExpression;
+        if (binaryOnTheRight)
+        {
+            docs.Add(
+                Node.Print(binaryExpressionSyntax.Left, context),
                 Doc.Line,
                 Token.Print(binaryExpressionSyntax.OperatorToken, context),
-                " ",
-                Node.Print(binaryExpressionSyntax.Right, context)
+                " "
             );
+        }
 
-            docs.Add(shouldGroup ? Doc.Group(right) : right);
-            return docs;
-        }
-        finally
+        var possibleBinary = binaryOnTheRight
+            ? binaryExpressionSyntax.Right
+            : binaryExpressionSyntax.Left;
+
+        // Put all operators with the same precedence level in the same
+        // group. The reason we only need to do this with the `left`
+        // expression is because given an expression like `1 + 2 - 3`, it
+        // is always parsed like `((1 + 2) - 3)`, meaning the `left` side
+        // is where the rest of the expression will exist. Binary
+        // expressions on the right side mean they have a difference
+        // precedence level and should be treated as a separate group, so
+        // print them normally.
+        if (
+            possibleBinary is BinaryExpressionSyntax childBinary
+            && ShouldFlatten(binaryExpressionSyntax.OperatorToken, childBinary.OperatorToken)
+        )
         {
-            context.State.PrintingDepth--;
+            docs.AddRange(PrintParts(childBinary, context));
         }
+        else
+        {
+            docs.Add(Node.Print(possibleBinary, context));
+        }
+
+        if (binaryOnTheRight)
+        {
+            return shouldGroup ? [docs[0], Doc.Group(docs.Skip(1).ToList())] : docs;
+        }
+
+        var right = Doc.Concat(
+            Doc.Line,
+            Token.Print(binaryExpressionSyntax.OperatorToken, context),
+            " ",
+            Node.Print(binaryExpressionSyntax.Right, context)
+        );
+
+        docs.Add(shouldGroup ? Doc.Group(right) : right);
+        return docs;
     }
 
     private static bool ShouldGroupNullCoalescingSyntax(
