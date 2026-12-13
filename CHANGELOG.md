@@ -1,3 +1,15 @@
+# 1.4.3
+## What's Changed
+### Fix: Formatting is slow when lambdas are nested deeply [#1954](https://github.com/belav/csharpier/pull/1954)
+Each level of nested lambdas roughly doubled the time it took to format a file.
+
+### Fix: Code nested about 200 levels deep fails with "We can't handle this deep of recursion yet." [#1954](https://github.com/belav/csharpier/pull/1954)
+CSharpier now checks how much stack space is left instead of stopping at a fixed depth, so much deeper code can be formatted.
+
+### Fix: Handle some edge cases with incomplete or deeply nested xml more gracefully [#1954](https://github.com/belav/csharpier/pull/1954)
+CSharpier now returns an error for these xml files.
+
+**Full Changelog**: https://github.com/belav/csharpier/compare/1.4.2...1.4.3
 # 1.4.2
 ## What's Changed
 ### Feature: Show how many files `format` changed and list them with `--list-formatted` [#1931](https://github.com/belav/csharpier/issues/1931)
