@@ -41,8 +41,11 @@ internal static class ParenthesizedLambdaExpression
             );
         }
 
-        var body = Node.Print(node.Body, context);
+        return PrintExpressionBody(node, Node.Print(node.Body, context));
+    }
 
+    public static Doc PrintExpressionBody(ParenthesizedLambdaExpressionSyntax node, Doc body)
+    {
         if (Token.IsMultiLineRawString(node.Body))
         {
             return Doc.Concat(" ", body);

@@ -22,18 +22,21 @@ internal static class SimpleLambdaExpression
 
     public static Doc PrintBody(SimpleLambdaExpressionSyntax node, CSharpPrintingContext context)
     {
+        return node.Body is BlockSyntax blockSyntax
+            ? Block.Print(blockSyntax, context)
+            : PrintExpressionBody(node, Node.Print(node.Body, context));
+    }
+
+    public static Doc PrintExpressionBody(SimpleLambdaExpressionSyntax node, Doc body)
+    {
         return node.Body switch
         {
-            BlockSyntax blockSyntax => Block.Print(blockSyntax, context),
             ObjectCreationExpressionSyntax or AnonymousObjectCreationExpressionSyntax => Doc.Group(
                 " ",
-                Node.Print(node.Body, context)
+                body
             ),
-            _ when Token.IsMultiLineRawString(node.Body) => Doc.Concat(
-                " ",
-                Node.Print(node.Body, context)
-            ),
-            _ => Doc.Indent(Doc.Line, Node.Print(node.Body, context)),
+            _ when Token.IsMultiLineRawString(node.Body) => Doc.Concat(" ", body),
+            _ => Doc.Indent(Doc.Line, body),
         };
     }
 }
