@@ -15,7 +15,9 @@ internal static class Interpolation
         if (node.AlignmentClause != null)
         {
             docs.Add(
-                Token.PrintWithSuffix(node.AlignmentClause.CommaToken, " ", context),
+                Token.HasComments(node.AlignmentClause.CommaToken)
+                    ? Token.PrintWithSuffix(node.AlignmentClause.CommaToken, " ", context)
+                    : Token.Print(node.AlignmentClause.CommaToken, context),
                 Node.Print(node.AlignmentClause.Value, context)
             );
         }
