@@ -1,0 +1,22 @@
+while ($true) { break }
+function Get-Value { 1 }
+$a = if ($b) { 1 } else { 2 }
+$a = @(if ($b) { 1 })
+switch ($x) { 1 { 'one' } default { 'other' } }
+class A { [string]$Name }
+enum Color { Red }
+[Flags()] enum Access { Read = 1 }
+class B {
+    [ValidateNotNull()][string]$Name
+}
+function Get-Other {
+    param(
+        [ValidateSet('a', 'b')] [string]$One
+    )
+}
+$a = @{ a = 1; b = 2; c = 3 }
+$a = [ordered]@{ a = 1; b = 2; c = 3 }
+$testCases = @(
+    @{ Name = 'a'; Expected = 1 }
+    @{ Name = 'b'; Expected = 2; Skip = $true }
+)

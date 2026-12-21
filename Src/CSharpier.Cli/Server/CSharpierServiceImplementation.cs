@@ -82,23 +82,16 @@ internal class CSharpierServiceImplementation(ILogger logger)
                 };
             }
 
-            if (string.IsNullOrEmpty(result.Code))
+            // The editors replace the document with formattedFile on Formatted and only log
+            // errorMessage on Failed, so code returned unchanged with a message is a failure.
+            if (!string.IsNullOrEmpty(result.WarningMessage))
             {
-                if (!string.IsNullOrEmpty(result.WarningMessage))
-                {
-                    return new FormatFileResult(Status.Failed)
-                    {
-                        errorMessage = result.WarningMessage,
-                    };
-                }
+                return new FormatFileResult(Status.Failed) { errorMessage = result.WarningMessage };
+            }
 
-                if (!string.IsNullOrEmpty(result.FailureMessage))
-                {
-                    return new FormatFileResult(Status.Failed)
-                    {
-                        errorMessage = result.FailureMessage,
-                    };
-                }
+            if (!string.IsNullOrEmpty(result.FailureMessage))
+            {
+                return new FormatFileResult(Status.Failed) { errorMessage = result.FailureMessage };
             }
 
             return new FormatFileResult(Status.Formatted) { formattedFile = result.Code };

@@ -361,6 +361,35 @@ public class CliTests
     }
 
     [Test]
+    [Arguments(
+        "Test.cs",
+        "var x = _________________longName;\n",
+        "var x =\n    _________________longName;\n"
+    )]
+    [Arguments(
+        "Test.ps1",
+        "$x = $_________________longName\n",
+        "$x =\n    $_________________longName\n"
+    )]
+    public async Task Format_Should_Format_Piped_File_With_A_Path_That_Has_No_Directory(
+        string path,
+        string unformattedContent,
+        string formattedContent
+    )
+    {
+        await this.WriteFileAsync(".csharpierrc", "printWidth: 10");
+
+        var result = await this.CSharpierProcess()
+            .WithArguments($"format --stdin-path {path}")
+            .WithPipedInput(unformattedContent)
+            .ExecuteAsync();
+
+        result.ErrorOutput.Should().BeEmpty();
+        result.Output.Should().Be(formattedContent);
+        result.ExitCode.Should().Be(0);
+    }
+
+    [Test]
     public async Task Format_Should_Not_Format_Piped_File_With_Gitignore_And_Path()
     {
         await this.WriteFileAsync("Stdin/.gitignore", "*");
@@ -372,16 +401,17 @@ public class CliTests
             .WithPipedInput(unformattedContent1)
             .ExecuteAsync();
 
-        result.Output.Should().Be(unformattedContent1);
+        result.Output.Should().BeEmpty();
         result.ExitCode.Should().Be(0);
     }
 
     [Test]
     [Arguments("cs")]
     [Arguments("xml")]
+    [Arguments("ps1")]
     public async Task Format_Should_Exit_1_When_Invalid_File(string extension)
     {
-        var unformattedContent1 = "var invalidCode\n";
+        var unformattedContent1 = "var invalidCode = (\n";
 
         var result = await this.CSharpierProcess()
             .WithArguments($"format --stdin-path ./Stdin/Test.{extension}")
@@ -602,6 +632,34 @@ public class CliTests
             .Should()
             .StartWith("Warning ./CheckUnformatted.cs - Was not formatted.");
         result.ExitCode.Should().Be(0);
+    }
+
+    [Test]
+    public async Task Format_Should_Format_Piped_PowerShell_File_With_Path()
+    {
+        var result = await this.CSharpierProcess()
+            .WithArguments("format --stdin-path ./Stdin/Test.ps1")
+            .WithPipedInput("if($a){Write-Host 1}\n")
+            .ExecuteAsync();
+
+        result.ErrorOutput.Should().BeEmpty();
+        result.Output.Should().Be("if ($a) {\n    Write-Host 1\n}\n");
+        result.ExitCode.Should().Be(0);
+    }
+
+    [Test]
+    public async Task PipeFiles_Should_Format_Piped_PowerShell_File()
+    {
+        var input = $"Test1.ps1{'\u0003'}if($a){{Write-Host 1}}\n{'\u0003'}";
+
+        var result = await this.CSharpierProcess()
+            .WithArguments("pipe-files")
+            .WithPipedInput(input)
+            .ExecuteAsync();
+
+        result.ErrorOutput.Should().BeEmpty();
+        result.ExitCode.Should().Be(0);
+        result.Output.Split('\u0003')[0].Should().Be("if ($a) {\n    Write-Host 1\n}\n");
     }
 
     [Test]

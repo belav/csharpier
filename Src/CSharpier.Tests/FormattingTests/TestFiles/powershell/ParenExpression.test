@@ -1,0 +1,36 @@
+$a = (1)
+$a = (1)
+$a = ($b + $c) * $d
+$a = (Get-Item a).Name
+$a = (Get-ChildItem | Sort-Object)
+$a = ((1))
+$a = ($b)
+$a = ($b)
+$a = (
+    $someVeryLongVariableName -eq $anotherVeryLongVariableName -and
+    $yetAnotherLongVariableName -ne $theLastVeryLongVariableName
+)
+$a = (Get-ChildItem -Path $somePath -Recurse -Filter "*.ps1" |
+    Where-Object { $_.Length -gt 5 } |
+    Sort-Object Name)
+Write-Host (Get-Date) ("a" + "b") ($c)
+($a = 5)
+(Get-Item a) | Out-Null
+$a = (Get-Thing -Name a -Property @{
+    b = 1
+})
+Write-Message -Level Verbose -Message "Processing $instanceName on $serverName" -Target (
+    Get-DbaDatabase -SqlInstance $server
+)
+Write-Message -Level Verbose -Message "Processing $instanceName on $serverName" -Target (
+    Get-Item -Path $a
+) -Other $b
+Write-Message -Level Verbose -Target:(
+    Get-DbaDatabase -SqlInstance $serverInstanceName -Database $databaseName -ExcludeSystem
+)
+$database = (Get-DbaDatabase -SqlInstance $serverInstanceName -Database $databaseName -ExcludeSystem).Name
+Write-Message -Level Verbose -Message "Processing $instanceName on $serverName" -Target (Get-Thing -Property @{
+    Name = $instanceName
+})
+Write-Message -Level Verbose -Message "Processing $instanceName on $serverName" -Target (Get-DbaDatabase `
+    -SqlInstance $server)

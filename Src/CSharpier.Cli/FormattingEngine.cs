@@ -4,6 +4,7 @@ using System.Text;
 using CSharpier.Cli.Options;
 using CSharpier.Core;
 using CSharpier.Core.CSharp;
+using CSharpier.Core.PowerShell;
 using CSharpier.Core.Utilities;
 using CSharpier.Core.Xml;
 using Microsoft.CodeAnalysis;
@@ -296,6 +297,16 @@ internal class FormattingEngine(
 
         Interlocked.Increment(ref result.Files);
 
+        // Windows PowerShell reads a file without a byte order mark as ANSI, so such files are
+        // common. Decoding one as UTF-8 loses characters, and the loss cannot be seen afterwards.
+        if (printerOptions.Formatter is Formatter.PowerShell && fileToFormatInfo.HasInvalidBytes)
+        {
+            fileIssueLogger.WriteWarning(
+                "Is not valid UTF-8 and has no byte order mark, so was not formatted."
+            );
+            return;
+        }
+
         if (formattingCache.CanSkipFormatting(fileToFormatInfo, printerOptions))
         {
             Interlocked.Increment(ref result.CachedFiles);
@@ -349,7 +360,11 @@ internal class FormattingEngine(
 
         if (!string.IsNullOrEmpty(codeFormattingResult.WarningMessage))
         {
-            fileIssueLogger.WriteWarning(codeFormattingResult.WarningMessage);
+            fileIssueLogger.WriteWarning(
+                codeFormattingResult.WarningMessage,
+                toStandardError: commandLineOptions.WriteStdout
+            );
+            this.WriteUnchangedToStandardOutput(fileToFormatInfo);
             return;
         }
 
@@ -405,6 +420,20 @@ internal class FormattingEngine(
         formattingCache.CacheResult(codeFormattingResult.Code, fileToFormatInfo, printerOptions);
     }
 
+    // When the result goes to standard output, the caller (a redirect or an editor using
+    // pipe-files) takes that output as the new text of the file, so a file that is not formatted
+    // is written out unchanged. Warnings for it go to standard error.
+    private void WriteUnchangedToStandardOutput(FileToFormatInfo fileToFormatInfo)
+    {
+        if (commandLineOptions.WriteStdout)
+        {
+            writer.WriteResult(
+                new CodeFormatterResult { Code = fileToFormatInfo.FileContents },
+                fileToFormatInfo
+            );
+        }
+    }
+
     private async Task ValidateFormatting(
         FileToFormatInfo fileToFormatInfo,
         CodeFormatterResult codeFormattingResult,
@@ -440,6 +469,16 @@ internal class FormattingEngine(
         else if (printerOptions.Formatter is Formatter.XML)
         {
             formattingValidator = new XmlFormattingValidator(
+                fileToFormatInfo.FileContents,
+                codeFormattingResult.Code
+            );
+        }
+        else if (
+            printerOptions.Formatter is Formatter.PowerShell
+            && fileToFormatInfo.FileContents != codeFormattingResult.Code
+        )
+        {
+            formattingValidator = new PowerShellFormattingValidator(
                 fileToFormatInfo.FileContents,
                 codeFormattingResult.Code
             );

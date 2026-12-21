@@ -1,0 +1,17 @@
+switch <# -Regex #> ($x) {
+    1 { 2 }
+}
+try {
+    $a
+} catch {
+    $b
+} <# after the catch #> finally {
+    $c
+}
+$a.b( # after the parenthesis
+    1, 2)
+class A : Base {
+    A([long]$l) <# before the colon #> : base() {
+        $x = 1
+    }
+}

@@ -1,0 +1,98 @@
+if ($a) # after the condition
+{
+    $b
+}
+if ($a) { # after the brace
+    $b
+}
+if ($a) { # only a comment
+}
+if ($a) <# a #> <# b #> {
+    1
+}
+for (;;) <# after the header #> {
+    break
+}
+while ($x) # after the condition
+{
+    1
+}
+foreach ($x in $y) # after the header
+{
+    1
+}
+do # after do
+{
+    1
+} while ($x)
+switch ($a) # before the brace
+{
+    1 { $b }
+}
+switch ($a) { # after the brace
+    1 { $b }
+}
+switch ($Action) {
+    'PRODUCTKEY' # cspell: disable-line
+    {
+        $a = 1
+    }
+    'OTHER' { # cspell: disable-line
+        $a = 2
+    }
+}
+data <# c #> {
+    'a'
+}
+try # after try
+{
+    $a
+} catch [System.Exception] # after the type
+{
+    throw
+} catch # after catch
+{
+    1
+} finally # after finally
+{
+    $c
+}
+trap [Exception] # after the type
+{
+    1
+}
+if ($a) {
+    1
+} elseif ($b) # after the condition
+{
+    2
+} else # after else
+{
+    3
+}
+if ($a) {
+    1
+} else { # after the brace
+    2
+}
+Get-Item "x" <# c #> | Sort-Object
+$x = 1 <# x #> + 2
+$x = 1 + 2 <# x #> + 3
+Get-Thing -Names 1 <# c #>, 2, 3
+a <# c #> && b
+function Get-Value {
+    [CmdletBinding()]
+    # between the attribute and param
+    param(
+        [string]$Name
+    )
+}
+function Get-Other {
+    [CmdletBinding()] # after the attribute
+    <# before param #> param([string]$Name)
+}
+function Get-Empty {
+    [CmdletBinding()]
+    # between the attribute and param
+    param()
+}
