@@ -16,6 +16,7 @@ internal static class Hashtable
 
         var expanded =
             danglingComments.Count > 0
+            || pairs.Count >= 3
             || pairs[0].Item1.Extent.StartLineNumber != node.Extent.StartLineNumber;
         foreach (var (key, value) in pairs)
         {

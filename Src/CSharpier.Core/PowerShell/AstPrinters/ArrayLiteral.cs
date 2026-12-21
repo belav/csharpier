@@ -41,6 +41,12 @@ internal static class ArrayLiteral
         var rest = new List<Doc>();
         for (var index = 1; index < elements.Count; index++)
         {
+            rest.Add(
+                context.PrintTrailingBlockCommentsBefore(
+                    elements[index - 1],
+                    context.GetTokenAfter(elements[index - 1].Extent.EndOffset)!.Extent.StartOffset
+                )
+            );
             rest.Add(",");
             rest.Add(context.PrintTrailingComments(elements[index - 1]));
             rest.Add(separator);

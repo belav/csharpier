@@ -48,12 +48,65 @@ internal sealed partial class PrintContext
     // here, because the text between two nodes can also hold comments.
     internal List<Token> GetTokens(int startOffset, int endOffset)
     {
+        var result = new List<Token>();
+        for (
+            var index = this.FindFirstTokenAtOrAfter(startOffset);
+            index < this.tokens.Length && this.tokens[index].Extent.StartOffset < endOffset;
+            index++
+        )
+        {
+            if (!IsSkippedToken(this.tokens[index]))
+            {
+                result.Add(this.tokens[index]);
+            }
+        }
+
+        return result;
+    }
+
+    internal Token? GetTokenAfter(int offset)
+    {
+        for (var index = this.FindFirstTokenAtOrAfter(offset); index < this.tokens.Length; index++)
+        {
+            if (!IsSkippedToken(this.tokens[index]))
+            {
+                return this.tokens[index];
+            }
+        }
+
+        return null;
+    }
+
+    internal Token? GetTokenBefore(int offset)
+    {
+        for (var index = this.FindFirstTokenAtOrAfter(offset) - 1; index >= 0; index--)
+        {
+            if (!IsSkippedToken(this.tokens[index]))
+            {
+                return this.tokens[index];
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsSkippedToken(Token token)
+    {
+        return token.Kind
+            is TokenKind.Comment
+                or TokenKind.NewLine
+                or TokenKind.LineContinuation
+                or TokenKind.EndOfInput;
+    }
+
+    private int FindFirstTokenAtOrAfter(int offset)
+    {
         var low = 0;
         var high = this.tokens.Length;
         while (low < high)
         {
             var middle = (low + high) / 2;
-            if (this.tokens[middle].Extent.StartOffset < startOffset)
+            if (this.tokens[middle].Extent.StartOffset < offset)
             {
                 low = middle + 1;
             }
@@ -63,29 +116,7 @@ internal sealed partial class PrintContext
             }
         }
 
-        var result = new List<Token>();
-        for (
-            var index = low;
-            index < this.tokens.Length && this.tokens[index].Extent.StartOffset < endOffset;
-            index++
-        )
-        {
-            var token = this.tokens[index];
-            if (
-                token.Kind
-                is not (
-                    TokenKind.Comment
-                    or TokenKind.NewLine
-                    or TokenKind.LineContinuation
-                    or TokenKind.EndOfInput
-                )
-            )
-            {
-                result.Add(token);
-            }
-        }
-
-        return result;
+        return low;
     }
 
     internal string GetTokenText(int startOffset, int endOffset)
@@ -308,8 +339,9 @@ internal sealed partial class PrintContext
         return HelpKeyword().IsMatch(comment.Text);
     }
 
-    // Prints the trailing comments of a node. A line comment forces a line break after it.
-    internal Doc PrintTrailingComments(Ast node)
+    // Prints the trailing comments of a node that start before the offset. A line comment forces a
+    // line break after it.
+    internal Doc PrintTrailingComments(Ast node, int before = int.MaxValue)
     {
         var trailing = this.GetTrailingComments(node);
         if (trailing.Count == 0)
@@ -320,6 +352,11 @@ internal sealed partial class PrintContext
         var docs = new List<Doc>();
         foreach (var comment in trailing)
         {
+            if (comment.StartOffset >= before)
+            {
+                break;
+            }
+
             if (this.IsPrinted(comment))
             {
                 continue;
@@ -348,7 +385,8 @@ internal sealed partial class PrintContext
     internal Doc PrintCommentsInPlace(
         IReadOnlyList<IScriptExtent> comments,
         int previousEndLine,
-        int nextStartLine
+        int nextStartLine,
+        bool spaceIsPrinted = false
     )
     {
         if (comments.Count == 0)
@@ -359,7 +397,15 @@ internal sealed partial class PrintContext
         var docs = new List<Doc>();
         foreach (var comment in comments)
         {
-            docs.Add(comment.StartLineNumber == previousEndLine ? " " : Doc.HardLine);
+            if (comment.StartLineNumber != previousEndLine)
+            {
+                docs.Add(Doc.HardLine);
+            }
+            else if (docs.Count > 0 || !spaceIsPrinted)
+            {
+                docs.Add(" ");
+            }
+
             docs.Add(this.PrintComment(comment));
             previousEndLine = comment.EndLineNumber;
         }
@@ -368,6 +414,67 @@ internal sealed partial class PrintContext
             IsLineComment(comments[^1]) || nextStartLine != previousEndLine ? Doc.HardLine : " "
         );
         return Doc.Concat(docs);
+    }
+
+    // Prints the comments next to an opening brace that has a space printed in front of it. The
+    // comments between the token in front of the brace and the brace stay in front of it, and the
+    // comments after the brace on its line stay there when the code after them is on a later line.
+    internal (Doc Before, Doc After) PrintCommentsAroundBrace(int braceOffset)
+    {
+        var brace = this.GetTokenAfter(braceOffset)!;
+        var previous = this.GetTokenBefore(braceOffset);
+        var before = previous is null
+            ? Doc.Null
+            : this.PrintCommentsInPlace(
+                this.GetUnprintedCommentsIn(previous.Extent.EndOffset, braceOffset),
+                previous.Extent.EndLineNumber,
+                brace.Extent.StartLineNumber,
+                spaceIsPrinted: true
+            );
+
+        var next = this.GetTokenAfter(brace.Extent.EndOffset);
+        if (next is not null && next.Extent.StartLineNumber == brace.Extent.EndLineNumber)
+        {
+            return (before, Doc.Null);
+        }
+
+        var after = new List<Doc>();
+        foreach (
+            var comment in this.GetUnprintedCommentsIn(
+                brace.Extent.EndOffset,
+                next?.Extent.StartOffset ?? this.source.Length
+            )
+        )
+        {
+            if (comment.StartLineNumber != brace.Extent.EndLineNumber)
+            {
+                break;
+            }
+
+            after.Add(" ");
+            after.Add(this.PrintComment(comment));
+        }
+
+        return (before, after.Count == 0 ? Doc.Null : Doc.Concat(after));
+    }
+
+    // Prints the block comments after a node that come before the offset, such as before the | or
+    // operator that follows the node, so they stay in front of it.
+    internal Doc PrintTrailingBlockCommentsBefore(Ast node, int offset)
+    {
+        var docs = new List<Doc>();
+        foreach (var comment in this.GetUnprintedComments(this.GetTrailingComments(node)))
+        {
+            if (IsLineComment(comment) || comment.StartOffset >= offset)
+            {
+                break;
+            }
+
+            docs.Add(" ");
+            docs.Add(this.PrintComment(comment));
+        }
+
+        return docs.Count == 0 ? Doc.Null : Doc.Concat(docs);
     }
 
     // Prints one comment and records that it was printed. A block comment that starts its line

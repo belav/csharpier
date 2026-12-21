@@ -25,11 +25,37 @@ internal static class ParenExpression
             );
         }
 
-        if (Layout.BreaksInsideParens(node.Pipeline))
+        if (
+            Layout.BreaksInsideParens(node.Pipeline)
+            || (
+                node.Parent is CommandAst or CommandParameterAst
+                && IsCommandThatCannotBreak(node.Pipeline)
+            )
+        )
         {
             return Doc.Group("(", Doc.Indent(Doc.SoftLine, contents), Doc.SoftLine, ")");
         }
 
         return Doc.Concat("(", contents, ")");
+    }
+
+    // A command cannot break between its arguments without a backtick, so when a command in a
+    // ( ) argument of another command does not fit, it goes on its own line between the
+    // parentheses. A command with an argument that breaks by itself, such as a script block,
+    // stays next to the parentheses.
+    private static bool IsCommandThatCannotBreak(PipelineBaseAst node)
+    {
+        return node is PipelineAst { PipelineElements.Count: 1, Background: false } pipeline
+            && pipeline.PipelineElements[0] is CommandAst command
+            && !Layout.IsMultiLine(command)
+            && command.CommandElements.All(element =>
+                element switch
+                {
+                    CommandParameterAst parameter => parameter.Argument is null
+                        || Layout.HasNoBreakPoint(parameter.Argument),
+                    ExpressionAst expression => Layout.HasNoBreakPoint(expression),
+                    _ => false,
+                }
+            );
     }
 }

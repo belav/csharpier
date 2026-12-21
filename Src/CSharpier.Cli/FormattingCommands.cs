@@ -196,7 +196,10 @@ internal static class FormattingCommands
 #endif
             );
 
-            directoryOrFile = [stdinPath ?? Directory.GetCurrentDirectory()];
+            directoryOrFile =
+            [
+                stdinPath is null ? Directory.GetCurrentDirectory() : Path.GetFullPath(stdinPath),
+            ];
             originalDirectoryOrFile = [stdinPath ?? Directory.GetCurrentDirectory()];
         }
         else

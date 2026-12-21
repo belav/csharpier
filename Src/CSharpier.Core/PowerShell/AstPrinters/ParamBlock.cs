@@ -18,8 +18,32 @@ internal static class ParamBlock
             docs.Add(Doc.HardLine);
         }
 
+        if (node.Attributes.Count > 0)
+        {
+            var comments = context.GetUnprintedCommentsIn(
+                node.Attributes[^1].Extent.EndOffset,
+                node.Extent.StartOffset
+            );
+            for (var index = 0; index < comments.Count; index++)
+            {
+                var comment = comments[index];
+                var nextStartLine =
+                    index + 1 < comments.Count
+                        ? comments[index + 1].StartLineNumber
+                        : node.Extent.StartLineNumber;
+                docs.Add(context.PrintComment(comment));
+                docs.Add(
+                    PrintContext.IsLineComment(comment) || comment.EndLineNumber != nextStartLine
+                        ? Doc.HardLine
+                        : " "
+                );
+            }
+        }
+
         var parameters = node.Parameters;
-        var danglingComments = context.GetDanglingComments(node);
+        var danglingComments = context
+            .GetUnprintedComments(context.GetDanglingComments(node))
+            .ToList();
         if (parameters.Count == 0 && danglingComments.Count == 0)
         {
             docs.Add("param()");

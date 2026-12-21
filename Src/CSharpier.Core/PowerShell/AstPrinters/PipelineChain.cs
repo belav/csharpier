@@ -35,6 +35,14 @@ internal static class PipelineChain
                 forceBreak = true;
             }
 
+            rest.Add(
+                context.PrintTrailingBlockCommentsBefore(
+                    link.LhsPipelineChain,
+                    context
+                        .GetTokenAfter(link.LhsPipelineChain.Extent.EndOffset)!
+                        .Extent.StartOffset
+                )
+            );
             rest.Add(link.Operator == TokenKind.AndAnd ? " &&" : " ||");
             rest.Add(context.PrintTrailingComments(link.LhsPipelineChain));
             rest.Add(Doc.Line);

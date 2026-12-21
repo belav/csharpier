@@ -50,6 +50,9 @@ internal static class BinaryExpression
         var rest = new List<Doc>();
         foreach (var link in chain)
         {
+            rest.Add(
+                context.PrintTrailingBlockCommentsBefore(link.Left, link.ErrorPosition.StartOffset)
+            );
             rest.Add(" ");
             rest.Add(link.ErrorPosition.Text.ToLowerInvariant());
             var trailingComments = context.PrintTrailingComments(link.Left);

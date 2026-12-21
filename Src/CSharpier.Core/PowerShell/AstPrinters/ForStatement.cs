@@ -20,7 +20,11 @@ internal static class ForStatement
             docs.Add(Node.Print(node.Condition, context));
         }
 
-        docs.Add(";");
+        if (node.Iterator is not null || node.Condition is null)
+        {
+            docs.Add(";");
+        }
+
         if (node.Iterator is not null)
         {
             docs.Add(" ");

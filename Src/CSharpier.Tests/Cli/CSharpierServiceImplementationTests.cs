@@ -194,28 +194,7 @@ internal sealed class CSharpierServiceImplementationTests
     }
 
     [Test]
-    public async Task Should_Report_Failure_When_PowerShell_Fails_Validation()
-    {
-        PowerShellFormatter.SimulatedPrinterOutput.Value = "if ($a) {\n    Write-Output 1\n}\n";
-        var service = new CSharpierServiceImplementation(NullLogger.Instance);
-
-        var result = await service.FormatFile(
-            new FormatFileParameter
-            {
-                fileName = Path.Combine(this.testFileDirectory, "Script.ps1"),
-                fileContents = "if($a){Write-Host 1}",
-            },
-            CancellationToken.None
-        );
-
-        result.status.Should().Be(Status.Failed);
-        result.errorMessage.Should().StartWith("Failed formatting validation.");
-        result.errorMessage.Should().Contain("Write-Host");
-        result.formattedFile.Should().BeNull();
-    }
-
-    [Test]
-    public async Task Should_Format_PowerShell_That_Passes_Validation()
+    public async Task Should_Format_PowerShell()
     {
         var service = new CSharpierServiceImplementation(NullLogger.Instance);
 

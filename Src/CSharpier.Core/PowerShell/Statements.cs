@@ -114,7 +114,10 @@ internal static class Statements
             );
         }
 
-        lines.AddComments(context.GetDanglingComments(owner), context);
+        lines.AddComments(
+            context.GetUnprintedComments(context.GetDanglingComments(owner)),
+            context
+        );
 
         return lines.ToDoc();
     }

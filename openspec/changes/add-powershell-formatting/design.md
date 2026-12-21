@@ -20,7 +20,7 @@ The novel, hard part for PowerShell is **not** the wiring — it is obtaining a 
 **Goals:**
 - Format `.ps1`, `.psm1`, `.psd1` through the existing Doc engine with the same options (width, indent style/size, end-of-line) as other languages.
 - Follow the established plug-in pattern so PowerShell is additive and the C#/XML paths are untouched.
-- Be safe by default: parse → build Doc → print; leave unparseable input unchanged with a warning; validate that formatting preserves program meaning before writing.
+- Be safe by default: parse → build Doc → print; leave unparseable input unchanged with a warning; validate that formatting preserves program meaning.
 - Cover the constructs found in typical scripts and module manifests, preserving comments, comment-based help, and here-strings verbatim.
 
 **Non-Goals:**
@@ -112,7 +112,7 @@ These follow the common community style (OTBS, what `Invoke-Formatter` and the V
 - Backtick continuations are removed when the construct can break without them (after `|`, operators, `,`, inside parentheses/braces). A command whose arguments used backtick continuation keeps backticks, one argument per line, indented one level.
 - Binary expressions break after the operator, continuation indented. Only `-and`/`-or`/`-xor` and `+`/`-` are break points, plus any other operator repeated in a chain (`$a -replace 'b', 'c' -replace 'd', 'e'`); a single comparison such as `$a.Count -gt 0` stays together. Nothing breaks between the brackets of an index. PowerShell does not allow a line to start with an operator, so the operator stays at the end of the line.
 - An assignment whose right side has no break point of its own (a variable, member access, index, cast, single-line string, or one of the non-breaking operators above, with no comments) moves the right side to the next line, indented, when it does not fit after the `=`.
-- Hashtables: `@{ a = 1; b = 2 }` on one line when the source had it on one line and it fits; otherwise one entry per line without `;`. A hashtable that had a newline after `@{` in the source stays expanded.
+- Hashtables: `@{ a = 1; b = 2 }` on one line when it has one or two entries, the source had it on one line, and it fits; otherwise one entry per line without `;`. A hashtable with three or more entries is always one entry per line, as C# object initializers are. A hashtable that had a newline after `@{` in the source stays expanded.
 - Arrays and argument lists break after `,` one element per line when they do not fit.
 - Script block expressions: `{ $_.Name }` on one line when the source was on one line, it has a single statement, and it fits; otherwise expanded like a statement block.
 - `param(...)`: empty is `param()`. On one line when the source was on one line, no parameter has attributes on separate lines, and it fits. Otherwise one parameter per line, each attribute on its own line above the parameter, a blank line between parameters when any parameter has attributes. A blank line follows the param block.
@@ -133,7 +133,7 @@ Rules added while writing the expression and command printers:
 - `-Name: value` becomes `-Name:value`.
 - Method call arguments break one per line inside the parentheses. When the last argument is a script block, hashtable, `@( )`, or `$( )`, or any argument is a multi-line string, the arguments stay on the line of the parentheses and that argument breaks by itself.
 - After a first operand that is a hashtable, script block, `@( )`, or `$( )`, a binary operator and its right operand stay on the line of the closing delimiter. The same applies to `( )` when a single short operand follows. The format operator `-f` never breaks after the operator.
-- A parenthesized binary expression, ternary, or array literal breaks after `(` and before `)`. Other parenthesized content (commands, pipelines) stays next to the parentheses.
+- A parenthesized binary expression, ternary, or array literal breaks after `(` and before `)`. So does a `( )` that is an argument of a command and holds a single command whose arguments cannot break by themselves (variables, constants, single-line strings, member access) and that is on one line in the source. Other parenthesized content (including a command in `( )` anywhere other than a command argument, such as `(Get-Item $a).Name` or an operand of `-f`) (pipelines, commands with a script block, hashtable, `@( )`, `$( )` or `( )` argument, backtick-continued commands) stays next to the parentheses.
 - A ternary breaks after `?` and after `:`, because a line that starts with `?` is a new command.
 - Unary `-` and `+` keep a source space between operator and operand so `- -$x` does not turn into `--$x`.
 - A pipeline whose elements span lines but whose `|` were all on the same line as the neighbouring elements keeps that layout (`$x | ForEach-Object {` ... `} | Sort-Object`).
@@ -143,14 +143,16 @@ Rules added while writing the statement and declaration printers:
 
 - A statement block always has its statements on their own lines. The exceptions are a `switch` clause body and a script block expression, which stay on one line when the source had them on one line with a single statement. A script block expression with a `param()` and one statement also stays on one line.
 - A comment between `}` and `else`/`elseif`/`catch`/`finally`/`while`/`until` stays where it is: a comment on the line of `}` stays after the brace, a comment on its own line stays on its own line, and the keyword starts the next line.
-- A comment between the header of a statement and its `{` (`if ($a) # why`, also `switch` and `for`) moves to the first line inside the block. So does a comment after the `{` of a `switch` on its line.
+- A comment between the header of a statement and its `{` (`if ($a) # why`, a `switch` clause value, `catch [T]`, `else`, `try`, `data`) stays there, and the `{` goes on the next line after a line comment or when the source had it there. A comment after the `{` of a statement block or a `switch` on its line stays on that line when the code after it starts on a later line, so line directives such as `# cspell: disable-line` keep working. A comment inside the header, such as in front of the `)` of a condition, moves to the first line inside the block.
+- A block comment between an operand and the operator, `|`, `,`, `&&`, or `||` after it stays in front of the operator.
+- A comment between the last attribute of a param block and `param(` stays there.
 - A comment between a function's name, parameter list, or base constructor call and its `{` stays there, and the `{` goes on the next line after a line comment or when the source had it there. PowerShell reads a comment at the start of the body as the help of the function and ignores one in front of the `{` (checked with `Get-Help`), so moving it into the body would change the help. Comments between `function` and the name, and around the `:` of a constructor, also stay where they are.
 - The lines of a `<# #>` comment after the first are written exactly as in the source. Only the first line follows the indentation of the code.
 - `param(...)` breaks when the source had it on more than one line, when it holds a comment, or when it does not fit. When it breaks, attributes go on their own lines, the type constraints directly in front of the name stay with the name, and parameters are separated by a blank line when any parameter has an attribute. A type constraint that is followed by an attribute keeps its place in the order and gets its own line.
 - Class members: attributes on their own lines, then `hidden`, then `static`, then the type. A blank line goes before and after every method. Enum members go one per line.
 - `function f()` keeps its empty parentheses because the tree differs from `function f`.
 - `switch` flags, the name and `-SupportedCommand` of a `data` statement, and labels keep the casing of the source.
-- `for` prints `for (init; condition; step)` and `for (;;)`.
+- `for` prints `for (init; condition; step)` and `for (;;)`. The second `;` is left out when the step is empty and the condition is not: `for ($i = 0; $i -lt $n)`.
 - `using` statements come first, followed by a blank line. A `using` with an alias is printed as written.
 - A blank line separates the param block from the code after it and each named block from the next.
 - Arguments of attributes, method calls, and `base(...)` go one per line when one of them has a comment next to it, or when a comment sits between the parentheses before the first argument or after the last one. A comment after the opening parenthesis on its line goes on the first line inside, as after the `(` of a parameter list or `@(`. The `[ ]` of an index expression follow the same rule.
@@ -159,7 +161,7 @@ Rules added while writing the statement and declaration printers:
 
 `PowerShellFormattingValidator` lives in `Src/CSharpier.Core/PowerShell/`, parses both texts, walks both trees in parallel, and fails on the first difference in node type, child count, or leaf data (constant values, string values and quote type, variable paths, operator token kinds, command element text, parameter names, type names, member names, static flag, redirection data). Comments are compared as an ordered list with per-line leading whitespace trimmed. The formatting test harness uses it for the `powershell` folder and also formats the output a second time and asserts it is unchanged.
 
-The validator runs for PowerShell in every mode, not only for files on disk. `pipe-files` skips validation for C# and XML for speed but sets `AlwaysValidatePowerShell`; an explicit `--skip-validation` still skips it. `csharpier server` validates PowerShell output before it returns it. On a failure a file on disk is not written, standard output (stdin, `pipe-files`, `--write-stdout`) gets the original code with the error on standard error, and the server returns `Failed` with the validation message.
+The validator runs for PowerShell where it runs for C# and XML: `format` and `check` validate unless `--skip-validation` is passed, and `pipe-files` and `csharpier server` do not validate. A failure is handled as for C#: the error is reported and the exit code is 1, and the formatted code is still written to the file or to standard output.
 
 ### Decision 10: Resolved open questions
 

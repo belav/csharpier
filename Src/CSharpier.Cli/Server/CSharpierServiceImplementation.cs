@@ -1,7 +1,6 @@
 using System.IO.Abstractions;
 using CSharpier.Cli.Options;
 using CSharpier.Core;
-using CSharpier.Core.PowerShell;
 using Microsoft.Extensions.Logging;
 
 namespace CSharpier.Cli.Server;
@@ -93,25 +92,6 @@ internal class CSharpierServiceImplementation(ILogger logger)
             if (!string.IsNullOrEmpty(result.FailureMessage))
             {
                 return new FormatFileResult(Status.Failed) { errorMessage = result.FailureMessage };
-            }
-
-            if (
-                printerOptions.Formatter is Formatter.PowerShell
-                && result.Code != formatFileParameter.fileContents
-            )
-            {
-                var validatorResult = await new PowerShellFormattingValidator(
-                    formatFileParameter.fileContents,
-                    result.Code
-                ).ValidateAsync(cancellationToken);
-                if (validatorResult.Failed)
-                {
-                    return new FormatFileResult(Status.Failed)
-                    {
-                        errorMessage =
-                            $"Failed formatting validation.{(string.IsNullOrEmpty(validatorResult.FailureMessage) ? null : "\n" + validatorResult.FailureMessage)}",
-                    };
-                }
             }
 
             return new FormatFileResult(Status.Formatted) { formattedFile = result.Code };

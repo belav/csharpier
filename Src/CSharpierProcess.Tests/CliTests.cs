@@ -361,6 +361,35 @@ public class CliTests
     }
 
     [Test]
+    [Arguments(
+        "Test.cs",
+        "var x = _________________longName;\n",
+        "var x =\n    _________________longName;\n"
+    )]
+    [Arguments(
+        "Test.ps1",
+        "$x = $_________________longName\n",
+        "$x =\n    $_________________longName\n"
+    )]
+    public async Task Format_Should_Format_Piped_File_With_A_Path_That_Has_No_Directory(
+        string path,
+        string unformattedContent,
+        string formattedContent
+    )
+    {
+        await this.WriteFileAsync(".csharpierrc", "printWidth: 10");
+
+        var result = await this.CSharpierProcess()
+            .WithArguments($"format --stdin-path {path}")
+            .WithPipedInput(unformattedContent)
+            .ExecuteAsync();
+
+        result.ErrorOutput.Should().BeEmpty();
+        result.Output.Should().Be(formattedContent);
+        result.ExitCode.Should().Be(0);
+    }
+
+    [Test]
     public async Task Format_Should_Not_Format_Piped_File_With_Gitignore_And_Path()
     {
         await this.WriteFileAsync("Stdin/.gitignore", "*");
@@ -372,7 +401,7 @@ public class CliTests
             .WithPipedInput(unformattedContent1)
             .ExecuteAsync();
 
-        result.Output.Should().Be(unformattedContent1);
+        result.Output.Should().BeEmpty();
         result.ExitCode.Should().Be(0);
     }
 

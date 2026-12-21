@@ -10,9 +10,11 @@ internal static class StatementBlock
         return Print(node, context, null);
     }
 
-    // Comments between the header of a statement and the opening brace move into the block.
+    // Comments inside the header of a statement, such as in front of the ) of a condition, move
+    // into the block.
     internal static Doc Print(StatementBlockAst node, PrintContext context, Ast? header)
     {
+        var (beforeBrace, afterBrace) = context.PrintCommentsAroundBrace(node.Extent.StartOffset);
         var firstComments = new List<IScriptExtent>();
         if (header is not null)
         {
@@ -32,10 +34,19 @@ internal static class StatementBlock
         );
         if (statements == Doc.Null)
         {
-            return "{ }";
+            return afterBrace == Doc.Null
+                ? Doc.Concat(beforeBrace, "{ }")
+                : Doc.Concat(beforeBrace, "{", afterBrace, Doc.HardLine, "}");
         }
 
-        return Doc.Concat("{", Doc.Indent(Doc.HardLine, statements), Doc.HardLine, "}");
+        return Doc.Concat(
+            beforeBrace,
+            "{",
+            afterBrace,
+            Doc.Indent(Doc.HardLine, statements),
+            Doc.HardLine,
+            "}"
+        );
     }
 
     // A block that was on one line with a single statement stays on one line when it fits.
@@ -73,11 +84,22 @@ internal static class StatementBlock
         return Doc.Concat(PrintSeparatorAfter(previousBlock, next, context), keyword);
     }
 
+    // Comments after the keyword are left for the printer of the next node.
     internal static Doc PrintSeparatorAfter(Ast previousBlock, Ast next, PrintContext context)
     {
-        var docs = new List<Doc> { context.PrintTrailingComments(previousBlock) };
+        var keywordStart = context.GetTokenAfter(previousBlock.Extent.EndOffset)?.Extent.StartOffset
+            ?? next.Extent.StartOffset;
+        var docs = new List<Doc>
+        {
+            context.PrintTrailingComments(previousBlock, before: keywordStart),
+        };
         foreach (var comment in context.GetUnprintedComments(context.GetLeadingComments(next)))
         {
+            if (comment.StartOffset >= keywordStart)
+            {
+                break;
+            }
+
             docs.Add(Doc.HardLine);
             docs.Add(context.PrintComment(comment));
         }

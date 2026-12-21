@@ -38,3 +38,21 @@ function Get-Other {
         [string]$One
     )
 }
+$a = @{
+    a = 1
+    b = 2
+    c = 3
+}
+$a = [ordered]@{
+    a = 1
+    b = 2
+    c = 3
+}
+$testCases = @(
+    @{ Name = 'a'; Expected = 1 }
+    @{
+        Name = 'b'
+        Expected = 2
+        Skip = $true
+    }
+)

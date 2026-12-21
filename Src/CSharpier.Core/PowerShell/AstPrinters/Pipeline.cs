@@ -31,6 +31,12 @@ internal static class Pipeline
                     hasMultiLineElement = true;
                 }
 
+                rest.Add(
+                    context.PrintTrailingBlockCommentsBefore(
+                        previous,
+                        context.GetTokenAfter(previous.Extent.EndOffset)!.Extent.StartOffset
+                    )
+                );
                 rest.Add(Command.IsStopParsing(previous) ? "|" : " |");
                 rest.Add(context.PrintTrailingComments(previous));
                 rest.Add(Doc.Line);

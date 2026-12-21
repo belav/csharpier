@@ -1713,7 +1713,7 @@ class ClassName
     }
 
     [Test]
-    public async Task Format_Does_Not_Write_PowerShell_File_That_Fails_Validation()
+    public async Task Format_Reports_PowerShell_File_That_Fails_Validation()
     {
         PowerShellFormatter.SimulatedPrinterOutput.Value = PowerShellThatFailsValidation;
         var context = new TestContext();
@@ -1727,7 +1727,7 @@ class ClassName
             .Replace('\\', '/')
             .Should()
             .Be("Error ./Script.ps1 - Failed formatting validation.");
-        context.GetFileContent("Script.ps1").Should().Be(UnformattedPowerShell);
+        context.GetFileContent("Script.ps1").Should().Be(PowerShellThatFailsValidation);
     }
 
     [Test]
@@ -1745,7 +1745,7 @@ class ClassName
     }
 
     [Test]
-    public async Task Should_Write_Original_StandardInput_When_PowerShell_Fails_Validation()
+    public async Task Should_Report_StandardInput_When_PowerShell_Fails_Validation()
     {
         PowerShellFormatter.SimulatedPrinterOutput.Value = PowerShellThatFailsValidation;
         var context = new TestContext();
@@ -1757,7 +1757,11 @@ class ClassName
         );
 
         result.ExitCode.Should().Be(1);
-        result.OutputLines.Should().ContainSingle().Which.Should().Be(UnformattedPowerShell);
+        result
+            .OutputLines.Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be(PowerShellThatFailsValidation);
         result
             .ErrorOutputLines.First()
             .Should()
@@ -1765,24 +1769,7 @@ class ClassName
     }
 
     [Test]
-    public async Task PipeFiles_Should_Write_Original_File_When_PowerShell_Fails_Validation()
-    {
-        PowerShellFormatter.SimulatedPrinterOutput.Value = PowerShellThatFailsValidation;
-        var context = new TestContext();
-
-        var result = await FormatPipedFile(context, "Script.ps1", UnformattedPowerShell);
-
-        result.ExitCode.Should().Be(1);
-        result.OutputLines.Should().ContainSingle().Which.Should().Be(UnformattedPowerShell);
-        result
-            .ErrorOutputLines.First()
-            .Should()
-            .StartWith("Error ")
-            .And.EndWith("Script.ps1 - Failed formatting validation.");
-    }
-
-    [Test]
-    public async Task PipeFiles_Should_Format_PowerShell_That_Passes_Validation()
+    public async Task PipeFiles_Should_Format_PowerShell()
     {
         var context = new TestContext();
 

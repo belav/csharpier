@@ -26,7 +26,17 @@ internal static class SwitchStatement
                 ? Condition.Print(node.Condition, context)
                 : Node.Print(node.Condition, context)
         );
-        docs.Add(" {");
+        var brace = context.GetTokenAfter(node.Condition.Extent.EndOffset)!;
+        if (brace.Kind == TokenKind.RParen)
+        {
+            brace = context.GetTokenAfter(brace.Extent.EndOffset)!;
+        }
+
+        var (beforeBrace, afterBrace) = context.PrintCommentsAroundBrace(brace.Extent.StartOffset);
+        docs.Add(" ");
+        docs.Add(beforeBrace);
+        docs.Add("{");
+        docs.Add(afterBrace);
 
         var clauses = new List<(Ast First, StatementBlockAst Body, Doc Pattern)>();
         foreach (var (pattern, body) in node.Clauses)
@@ -44,8 +54,8 @@ internal static class SwitchStatement
                 first.Body.Extent.StartOffset.CompareTo(second.Body.Extent.StartOffset)
         );
 
-        // Comments after the condition on its line, in front of the opening brace or after it, go
-        // on the first lines of the body.
+        // Other comments after the condition on its line, such as in front of the ), go on the
+        // first lines of the body.
         var lines = new LineList();
         lines.AddCommentsWithoutBlankLines(
             context.GetUnprintedComments(context.GetTrailingComments(node.Condition)),
@@ -70,7 +80,7 @@ internal static class SwitchStatement
 
         if (lines.IsEmpty)
         {
-            docs.Add(" }");
+            docs.Add(afterBrace == Doc.Null ? " }" : Doc.Concat(Doc.HardLine, "}"));
         }
         else
         {

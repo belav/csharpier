@@ -107,7 +107,6 @@ internal static class PipeMultipleFilesFormatter
             ],
             StandardInFileContents = fileContents,
             SkipValidation = true,
-            AlwaysValidatePowerShell = true,
             WriteStdout = true,
         };
     }

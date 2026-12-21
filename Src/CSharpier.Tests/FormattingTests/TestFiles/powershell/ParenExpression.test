@@ -19,3 +19,18 @@ Write-Host (Get-Date) ("a" + "b") ($c)
 $a = (Get-Thing -Name a -Property @{
     b = 1
 })
+Write-Message -Level Verbose -Message "Processing $instanceName on $serverName" -Target (
+    Get-DbaDatabase -SqlInstance $server
+)
+Write-Message -Level Verbose -Message "Processing $instanceName on $serverName" -Target (
+    Get-Item -Path $a
+) -Other $b
+Write-Message -Level Verbose -Target:(
+    Get-DbaDatabase -SqlInstance $serverInstanceName -Database $databaseName -ExcludeSystem
+)
+$database = (Get-DbaDatabase -SqlInstance $serverInstanceName -Database $databaseName -ExcludeSystem).Name
+Write-Message -Level Verbose -Message "Processing $instanceName on $serverName" -Target (Get-Thing -Property @{
+    Name = $instanceName
+})
+Write-Message -Level Verbose -Message "Processing $instanceName on $serverName" -Target (Get-DbaDatabase `
+    -SqlInstance $server)

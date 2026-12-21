@@ -7,8 +7,14 @@ for ($i = 0; $i -lt 10; $i++) {
 for (;;) {
     break
 }
-for (; $i -lt 10;) {
+for (; $i -lt 10) {
     $i++
+}
+for ($i = 0; $i -lt 10) {
+    $i++
+}
+for ($i = 0;; $i++) {
+    break
 }
 :loop for ($i = 0; $i -lt 10; $i++) {
     continue loop

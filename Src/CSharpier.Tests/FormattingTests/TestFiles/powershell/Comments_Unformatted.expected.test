@@ -1,8 +1,7 @@
 #requires -Version 5.1
 # indented comment
 Write-Host "one" # trailing comment
-if ($true) {
-    # comment after brace
+if ($true) { # comment after brace
     # deeply indented comment
     Write-Host "two"
 

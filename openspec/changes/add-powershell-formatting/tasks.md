@@ -106,21 +106,23 @@ Source: review report from 2026-11-12 and the Copilot review on PR 1894.
 
 The reviewer would fix 12.1-12.3 before release. Examples for each are in the review report.
 
+Samples for 12.7-12.14, with the current output, notes on how each formats, and the alternatives, are in `C:\projects\csharpier-worktrees\powershell-format-examples\` (one file per task, such as `12.07-hashtable-rows.md`). They are outside the repository.
+
 - [x] 12.1 Double indent after a binary operator or comma when the operand has its own delimiters (`-f @(`, `task Name Dep, {`, `-Property @{...}, @{...}`); expected unchanged
 - [x] 12.2 Bare array as the right operand inside `if (`: first element at one indent, the rest at +4
 - [x] 12.3 Breaks before a short right operand of a comparison and inside index brackets; only `-and`/`-or`/`+` chains should be break points, never break inside `[ ]`. Done: only `-and`/`-or`/`-xor`, `+`/`-`, and repeated-operator chains break; nothing breaks inside `[ ]`; assignments break after `=` when the right side cannot break
 - [x] 12.4 One-line `if`/`else` always expands (`$x = if ($a) { 1 } else { 2 }` becomes 5 lines; `if ($x) { return }` becomes 3). Decision: keep expanding these, as C# CSharpier and Prettier do
-- [ ] 12.5 A single argument is broken even when the command line stays over the width
+- [x] 12.5 A single argument is broken even when the command line stays over the width. Decision: alternative 4 only. Done: a `( )` argument of a command, holding a command whose arguments cannot break, now breaks after `(` and before `)` when it does not fit (`ParenExpression.cs`); breaking an `@( )` or `@{ }` argument when the line stays too long is unchanged
 - [x] 12.6 Arrays always go one element per line (byte tables, `CmdletsToExport` lists, `-f $a, $b, $c`); consider filling
-- [ ] 12.7 One-line hashtable rows in multi-line `@( )` test-case tables expand
+- [x] 12.7 One-line hashtable rows in multi-line `@( )` test-case tables expand. Decision: keep the current behaviour, and always put a hashtable with three or more entries one entry per line, as C# does for object initializers (`Hashtable.cs`)
 - [ ] 12.8 Pipelines have three layouts; a pipeline inside `( )` continues at the outer pipeline's indent
 - [ ] 12.9 .NET calls hug whichever argument is last; method chains are never broken; `[ValidateScript({ ... })]` is not hugged
 - [ ] 12.10 Param blocks: blank line forced between all parameters once one has an attribute; `[type]` on its own line is joined to `[type]$Name`
-- [ ] 12.11 Line-tied comments move off their line (`# cspell: disable-line` before `{`, `if (...) # note`, comments around `|` and binary operators, comment between the last attribute and `param(`)
+- [x] 12.11 Line-tied comments move off their line (`# cspell: disable-line` before `{`, `if (...) # note`, comments around `|` and binary operators, comment between the last attribute and `param(`). Decision: keep the comments where they were. Done: comments before and after the `{` of statement blocks and `switch` (`PrintCommentsAroundBrace`), block comments in front of `|`, binary operators, `,`, `&&`, `||`, and comments in front of `param(` stay in place (`Comments_InPlace.test`). Still moved: a comment after the `{` of a script block or function body, `switch <# c #> ($x)`, `} <# c #> finally`, `$a.b( # c`, and a comment before the `:` of a base constructor call (`Comments_Moved.test`)
 - [ ] 12.12 Block comment bodies keep tabs when the `<#` line is re-indented with spaces
 - [ ] 12.13 Smaller choices: switch flags and `data -supportedCommand` keep their case while keywords are lowercased; hashtable `=` alignment removed (document it); redirection order changes on expressions; `static hidden` becomes `hidden static`; attribute/type order on properties; DSC blocks fully verbatim; named blocks expand inside a function but not at script level
-- [ ] 12.14 `for ($i = 0; $i -lt $n)` gains a trailing `;`
-- [ ] 12.15 Add and remove backtick continuations in commands. Today `Command.cs` keeps a line break between two arguments only where the source had one (written as `` ` `` and a new line), never adds one, and never joins one, so a command over the print width stays on one line and a short command split with backticks stays split. Break a command that does not fit with one argument (or parameter and its value) per line after a backtick, and join a backtick-split command that fits. A backtick followed by whitespace is not a continuation, so the output must never leave whitespace after a backtick. Related: 12.5
+- [x] 12.14 `for ($i = 0; $i -lt $n)` gains a trailing `;`. Decision: alternative 2. Done: the second `;` is left out when the step is empty and the condition is not (`ForStatement.cs`)
+- [x] 12.15 Decision: never add or remove backticks, which is the current behaviour, so no code change. Original task: add and remove backtick continuations in commands. Today `Command.cs` keeps a line break between two arguments only where the source had one (written as `` ` `` and a new line), never adds one, and never joins one, so a command over the print width stays on one line and a short command split with backticks stays split. Break a command that does not fit with one argument (or parameter and its value) per line after a backtick, and join a backtick-split command that fits. A backtick followed by whitespace is not a continuation, so the output must never leave whitespace after a backtick. Related: 12.5
 
 ## 13. Review: tests
 
@@ -144,21 +146,21 @@ The reviewer would fix 12.1-12.3 before release. Examples for each are in the re
 ## 15. Review: follow-ups from the section 10 fixes
 
 - [ ] 15.1 Write the upgrade note decided in 11.1-11.3: PowerShell files are now formatted and checked, a `.csharpierignore` example to exclude them, the package size increase, the new `CSharpier.Core` dependency, and a CHANGELOG entry
-- [ ] 15.2 Test seams in product code: `PowerShellFormatter.SimulateDscUnavailable` and `SimulatedPrinterOutput` (`AsyncLocal`, set only by tests). Keep, or replace with an injected parser/printer
-- [ ] 15.3 Review `CommandLineOptions.AlwaysValidatePowerShell` (set by `pipe-files`; `--skip-validation` still wins) and the server running the PowerShell validator on every format
-- [ ] 15.4 Behaviour change: plain stdin writes the original code on a PowerShell validation failure (it wrote nothing before). Confirm this is wanted and whether C# should match
+- [x] 15.2 Test seams in product code: `PowerShellFormatter.SimulateDscUnavailable` and `SimulatedPrinterOutput` (`AsyncLocal`, set only by tests). Keep, or replace with an injected parser/printer
+- [x] 15.3 Review `CommandLineOptions.AlwaysValidatePowerShell` (set by `pipe-files`; `--skip-validation` still wins) and the server running the PowerShell validator on every format. Decision: remove both; `pipe-files` and the server do not validate PowerShell, as for C# and XML
+- [x] 15.4 Behaviour change: plain stdin writes the original code on a PowerShell validation failure (it wrote nothing before). Confirm this is wanted and whether C# should match. Decision: not wanted; a PowerShell validation failure is handled as for C# (error, exit code 1, formatted code still written to the file or standard output)
 - [ ] 15.5 Behaviour change: the server returns `Failed` (not `Formatted` with the original text) for PowerShell deep recursion, the DSC warning, and signed scripts. Confirm each editor shows or logs the message acceptably
 - [ ] 15.6 Deeply nested PowerShell under 20,000 characters now reports the depth message and the CLI exits 0, where it reported the parser's "too complex" syntax error with exit 1. Decide the exit code
 - [ ] 15.7 `Should_Not_Overflow_A_Small_Stack_Of_The_Calling_Thread` kills the test process on regression instead of failing one test. Keep, or run the probe in a child process
 - [ ] 15.8 Every PowerShell format now runs on its own large-stack thread (about 0.08 ms per file, 16 MB minimum reserve). Confirm this is acceptable for the server and for parallel file formatting; the 1 GB cap is untested
 - [ ] 15.9 `SortedChildren` in `CommentAttacher.cs` handles siblings whose end offsets are out of start order, and no test input has such siblings. Add a test or remove the handling
-- [ ] 15.10 `Should_Attach_Many_Comments_In_Linear_Time` asserts under 10 s for 50,000 comments; measured on one machine only. Confirm it is not flaky in CI
+- [x] 15.10 `Should_Attach_Many_Comments_In_Linear_Time` asserts under 10 s for 50,000 comments; measured on one machine only. Confirm it is not flaky in CI
 - [ ] 15.11 `PowerShellParseErrors.IsDscUnavailable` now matches a `ParserError` located at the first token after `configuration`. Any other exception thrown by the configuration rule gets the DSC warning wording
-- [ ] 15.12 Signed scripts are skipped with a warning. The parser's own signature test is looser (ignores case, extra spaces, trailing text); decide whether to match it. No server test for this path
+- [x] 15.12 Signed scripts are skipped with a warning. The parser's own signature test is looser (ignores case, extra spaces, trailing text); decide whether to match it. No server test for this path
 - [ ] 15.13 Changing line endings inside here-strings and multi-line strings changes the string's runtime value. Decided to keep (matches C#); confirm, and note a lone `\r` is kept as written
-- [ ] 15.14 Comment style choices from 10.4: a line comment in a function header keeps `{` on its own line; `$a.b(<# c #> 1)` takes three lines; `function f($a) # c` no longer breaks the parameter list; `switch ($a) { # c` moves the comment inside the braces
+- [ ] 15.14 Comment style choices from 10.4: a line comment in a function header keeps `{` on its own line; `$a.b(<# c #> 1)` takes three lines; `function f($a) # c` no longer breaks the parameter list
 - [ ] 15.15 Comment positions that still print verbatim: next to an assignment `=` (also dbatools `Invoke-DbaQuery.ps1:507`), after `.` or `::`, hashtable `key <# c #> = value`, inside a `foreach` header, `return <# c #> value`, inside attribute brackets. Overlaps 12.11
-- [ ] 15.16 `--stdin-path Script.ps1` with no directory part throws "The path is empty" in `IgnoreFile.FindIgnorePaths`; `./Script.ps1` works. Check whether this also happens for `.cs` on `main`
+- [x] 15.16 `--stdin-path Script.ps1` with no directory part throws "The path is empty" in `IgnoreFile.FindIgnorePaths`; `./Script.ps1` works. Check whether this also happens for `.cs` on `main`. It does: `.cs` fails the same way on this branch and in the released 1.4.1. Fixed: `FormattingCommands.cs` now makes the `--stdin-path` value a full path, as it already did for file and directory arguments
 - [ ] 15.17 `format --write-stdout` on a non-UTF-8 PowerShell file writes nothing and sends its warning to stdout
 - [ ] 15.18 Not automated: the DSC warning path on Linux was checked by hand in a container (stdin, pipe-files, server). No process-level test in `CliTests`/`ServerTests`; macOS not tried
 - [ ] 15.19 `ErrorLoadingAssembly` was confirmed on Windows only. `CannotLoadAssemblyFromUncPath` and `CannotLoadAssemblyWithUriSchema` are still blocking

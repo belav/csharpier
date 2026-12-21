@@ -374,27 +374,15 @@ internal class FormattingEngine(
             return;
         }
 
-        if (
-            !commandLineOptions.SkipValidation
-            || (
-                commandLineOptions.AlwaysValidatePowerShell
-                && printerOptions.Formatter is Formatter.PowerShell
-            )
-        )
+        if (!commandLineOptions.SkipValidation)
         {
-            var failedValidation = await this.ValidateFormatting(
+            await this.ValidateFormatting(
                 fileToFormatInfo,
                 codeFormattingResult,
                 printerOptions,
                 fileIssueLogger,
                 cancellationToken
             );
-
-            if (failedValidation && printerOptions.Formatter is Formatter.PowerShell)
-            {
-                this.WriteUnchangedToStandardOutput(fileToFormatInfo);
-                return;
-            }
         }
 
         if (
@@ -446,7 +434,7 @@ internal class FormattingEngine(
         }
     }
 
-    private async Task<bool> ValidateFormatting(
+    private async Task ValidateFormatting(
         FileToFormatInfo fileToFormatInfo,
         CodeFormatterResult codeFormattingResult,
         PrinterOptions printerOptions,
@@ -511,7 +499,6 @@ internal class FormattingEngine(
                     fileIssueLogger.WriteError(
                         $"Failed formatting validation.{(string.IsNullOrEmpty(validatorResult.FailureMessage) ? null : "\n" + validatorResult.FailureMessage)}"
                     );
-                    return true;
                 }
             }
             catch (Exception ex)
@@ -522,11 +509,8 @@ internal class FormattingEngine(
                     "Failed with exception during syntax tree validation.",
                     ex
                 );
-                return true;
             }
         }
-
-        return false;
     }
 
     private sealed record PhysicalFile(
