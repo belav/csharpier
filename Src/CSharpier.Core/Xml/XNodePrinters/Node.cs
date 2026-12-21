@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml;
 using CSharpier.Core.DocTypes;
@@ -18,6 +19,8 @@ internal static partial class Node
 
     internal static Doc Print(RawNode node, XmlPrintingContext context)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (node.NodeType is XmlNodeType.Document)
         {
             using var result = new DocListBuilder(node.Nodes.Count * 2 + 1);

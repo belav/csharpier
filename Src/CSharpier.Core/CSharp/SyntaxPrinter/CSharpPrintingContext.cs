@@ -15,7 +15,6 @@ internal class CSharpPrintingContext : BasePrintingContext
 
     public class PrintingContextState
     {
-        public int PrintingDepth { get; set; }
         public bool NextTriviaNeedsLine { get; set; }
 
         // we need to keep track if we reordered modifiers because when modifiers are moved inside

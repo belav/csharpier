@@ -133,4 +133,29 @@ var someVariable =   someValue;
 
         result.Code.Should().Be("public class ClassName { }" + lineEnding);
     }
+
+    [Test]
+    [Arguments("Call(1, () => { ", "", "}); ")]
+    [Arguments("Call(1, () => ", "1", ")")]
+    [Arguments("Call(1, value => ", "1", ")")]
+    public async Task Format_Should_Handle_Deeply_Nested_Trailing_Lambdas(
+        string start,
+        string middle,
+        string end
+    )
+    {
+        var code =
+            "class ClassName { void Method() { "
+            + string.Concat(Enumerable.Repeat(start, 40))
+            + middle
+            + string.Concat(Enumerable.Repeat(end, 40))
+            + "; } }";
+
+        var result = await Task.Run(() => CSharpFormatter.Format(code))
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        result.FailureMessage.Should().BeEmpty();
+        result.ErrorDiagnostics.Should().BeEmpty();
+        result.Code.Should().NotBeEmpty();
+    }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using CSharpier.Core.DocTypes;
 using CSharpier.Core.Utilities;
@@ -20,6 +21,8 @@ internal static class DocSerializer
 
     public static void Serialize(Doc doc, StringBuilder result, int indent, Doc? parent = null)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         void AppendIndent()
         {
             result.Append(' ', indent * 4);

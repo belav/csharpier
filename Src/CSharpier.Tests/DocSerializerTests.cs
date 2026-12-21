@@ -7,6 +7,20 @@ namespace CSharpier.Tests;
 internal sealed class DocSerializerTests
 {
     [Test]
+    public void Should_Throw_For_Deeply_Nested_Doc()
+    {
+        Doc doc = "1";
+        for (var x = 0; x < 100_000; x++)
+        {
+            doc = Doc.Indent(doc);
+        }
+
+        var serialize = () => DocSerializer.Serialize(doc);
+
+        serialize.Should().Throw<InsufficientExecutionStackException>();
+    }
+
+    [Test]
     public void Should_Format_Directive()
     {
         var doc = Doc.Directive("1");

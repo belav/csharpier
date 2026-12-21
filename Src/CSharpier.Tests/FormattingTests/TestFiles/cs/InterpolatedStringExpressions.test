@@ -24,9 +24,11 @@ public class ClassName
 
     void AlignmentAndFormat()
     {
-        var s1 = $"x {1, -2:d}";
-        var s2 = $"x {1, -2}";
+        var s1 = $"x {1,-2:d}";
+        var s2 = $"x {1,-2}";
         var s3 = $"x {1:d}";
+        var commaInAlignedExpression = $"{someValue + ",",-40}";
+        var commentAfterAlignmentComma = $"{someValue, /* Comment */ 10}";
         var trailingComment = $"{someValue /* Comment shouldn't cause new line */}";
     }
 
